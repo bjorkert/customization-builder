@@ -61,7 +61,7 @@ def compose(inputs, catalog, target):
     keep = str(inputs.get("keep")).lower() == "true"
     if on - set(known):
         raise Stop(f"Not available in this builder: {', '.join(sorted(on - set(known)))}. "
-                   "Sync your fork of the builder to get the current form.")
+                   "Reload the Actions page to get the current form and run again.")
     found, problems = old_commands(target, catalog)
 
     if not keep and not on:

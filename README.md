@@ -44,6 +44,7 @@ Other files in `patches/` are yours and are never changed. The trial applies the
 ## What the workflow reads from where
 
 - The builder code: `loopandlearn/customization-builder` at `main`, checked out at run time.
+- The form: the workflow file in your fork of the builder. GitHub reads it before the run starts, so each run first updates your fork, and a changed list shows the next time you open the form. If the update fails, the summary says so; use **Sync fork** on GitHub.
 - The patches: `loopandlearn/customization` at `main`, checked out at run time. Updating a patch upstream needs no change in your fork.
 - Your LoopWorkspace fork: `target_repo` at `target_branch`, with submodules.
 
