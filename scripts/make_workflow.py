@@ -46,7 +46,7 @@ on:
         required: false
         default: "main"
       keep:
-        description: "Update: keep the customizations installed on the branch (ignores the boxes)"
+        description: "Update: keep the customizations installed on the branch (ignores the boxes below)"
         type: boolean
         required: false
         default: false
