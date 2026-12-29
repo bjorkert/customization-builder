@@ -31,8 +31,9 @@ HEADER = """name: Customize LoopWorkspace
 # on that branch, so the patches in patches/ are the only source.
 #
 # Form: leave every box empty to show status only. Tick boxes to replace the
-# installed set with those customizations, or tick keep to update the installed
-# set without changing it.
+# installed set with those customizations. Tick keep to update the installed set
+# without changing it; the first time, it also moves the customizations from the
+# LnL commands in the build workflows.
 
 on:
   workflow_dispatch:
@@ -109,7 +110,7 @@ jobs:
         with:
           repository: ${{ steps.target.outputs.repo }}
           token: ${{ secrets.GH_PAT }}
-          ref: ${{ steps.target.outputs.branch }}
+          ref: refs/heads/${{ steps.target.outputs.branch }}
           path: target
           submodules: recursive
           fetch-depth: 1

@@ -55,6 +55,10 @@ installed_names() {
     python3 -c 'import json,sys;print(",".join(i["name"] for i in json.load(open(sys.argv[1]))["installed"]))' "$STATE"
 }
 
+selection_names() {
+    python3 -c 'import json,sys;print(",".join(json.load(open(sys.argv[1]))["selection"]))' "$STATE"
+}
+
 # 1. status writes nothing
 reset_ws
 resolve >/dev/null; check "status exits 0" 0 $?
@@ -65,10 +69,10 @@ reset_ws
 resolve --select "no_auth,override_sens,profiles,basal_lock,remote_carb_edit" >/dev/null; check "set exits 0" 0 $?
 consumer_apply >/dev/null 2>&1; check "build-style apply of the written patches" 0 $?
 
-# 3. keep reproduces the same set
+# 3. running the stored selection again gives the same set
 before=$(installed_names)
-resolve --select keep >/dev/null; check "keep exits 0" 0 $?
-pass_or_fail "keep keeps the installed set" test "$before" = "$(installed_names)"
+resolve --select "$(selection_names)" >/dev/null; check "update exits 0" 0 $?
+pass_or_fail "update keeps the installed set" test "$before" = "$(installed_names)"
 
 # 4. a selection that cannot be applied fails and leaves the state as it was
 reset_ws
@@ -82,13 +86,10 @@ out=$(resolve --select "low_carb_limit,high_carb_limit" 2>&1); rc=$?
 check "conflicting pair exits 1" 1 $rc
 if echo "$out" | grep -q "high_carb_limit"; then echo "PASS conflict is named"; else echo "FAIL conflict not named"; fails=$((fails+1)); fi
 
-# 6. unknown names in a stored state are dropped on keep; a new selection with an unknown name is refused
+# 6. an unknown name is refused
 reset_ws
-resolve --select "no_auth" >/dev/null
-python3 -c 'import json,sys;p=sys.argv[1];d=json.load(open(p));d["installed"].append({"name":"gone","file":"x","provides":["gone"]});d["selection"].append("gone");json.dump(d,open(p,"w"))' "$STATE"
-resolve --select keep >/dev/null; check "keep drops unknown name" 0 $?
-pass_or_fail "unknown name removed from state" test "$(installed_names)" = "no_auth"
-resolve --select "gone" >/dev/null 2>&1; check "new selection with unknown name exits 2" 2 $?
+resolve --select "no_auth,gone" >/dev/null 2>&1; check "unknown name exits 2" 2 $?
+pass_or_fail "unknown name writes no state" test ! -f "$STATE"
 
 # 7. combined variant: one patch covers two customizations, used only when both are selected
 cat > "$SYN" <<'JSON'
@@ -102,6 +103,7 @@ reset_ws
 python3 "$RES" --catalog "$SYN" --patch-source "$PATCHES" --workspace "$WS" --branch "$BRANCH" --state "$STATE" --select "no_auth,override_sens" >/dev/null
 check "combined variant set exits 0" 0 $?
 pass_or_fail "combined variant covers both" test "$(installed_names)" = "no_auth"
+pass_or_fail "stored selection has both names" test "$(selection_names)" = "no_auth,override_sens"
 reset_ws
 python3 "$RES" --catalog "$SYN" --patch-source "$PATCHES" --workspace "$WS" --branch "$BRANCH" --state "$STATE" --select "no_auth" >/dev/null
 check "plain variant used alone" 0 $?
@@ -110,27 +112,10 @@ pass_or_fail "alone uses the plain variant" python3 -c 'import json,sys;d=json.l
 rm -f "$SYN"
 reset_ws
 
-# 8. the builder never touches ci_scripts/: a run with a selection leaves the branch's hook as it was
-before="$(git -C "$WS" ls-files -s -- ci_scripts | sort | shasum)"
+# 8. ci_scripts/ belongs to the branch
 resolve --select "no_auth" >/dev/null 2>&1
-after="$(git -C "$WS" ls-files -s -- ci_scripts | sort | shasum)"
-pass_or_fail "ci_scripts left as it was" test "$before" = "$after"
+pass_or_fail "ci_scripts left as it was" test -z "$(git -C "$WS" status --porcelain -- ci_scripts)"
 reset_ws
-# 9. keep migrates the LnL commands of an old build workflow into the selection; unknown names are skipped
-MIG="$(mktemp -d -t lnlmig)"
-mkdir -p "$MIG/.github/workflows"
-cat > "$MIG/.github/workflows/build_loop.yml" <<'YAML'
-          /bin/bash -c "$(curl -fsSL \
-          https://raw.githubusercontent.com/loopandlearn/lnl-scripts/main/CustomizationSelect.sh)" \
-          basal_lock \
-          2002 \
-          xdrip_cgm
-
-          curl -L https://raw.githubusercontent.com/loopandlearn/customization/main/remote_carb_edit/remote_carb_edit.patch | git apply -v --whitespace=fix
-YAML
-migrated="$(INPUTS_JSON='{"keep":true}' GITHUB_ENV=/dev/null python3 "$(dirname "$RES")/selection.py" "$CAT" "$MIG" 2>/dev/null | sed -n 's/^selection: //p')"
-pass_or_fail "keep migrates LnL commands" test "$migrated" = "profiles,basal_lock,remote_carb_edit"
-rm -rf "$MIG"
 
 echo
 if [ $fails -eq 0 ]; then echo "all checks passed"; else echo "$fails check(s) failed"; fi

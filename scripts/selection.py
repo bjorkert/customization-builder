@@ -1,94 +1,129 @@
 #!/usr/bin/env python3
 """Turn the Run workflow form inputs into the SELECTION value.
 
-Reads the inputs as JSON from INPUTS_JSON and writes SELECTION to GITHUB_ENV.
-Empty = status only. keep = update the installed set. Otherwise the ticked
-boxes, in catalog order.
+Usage: selection.py <catalog.json> [<LoopWorkspace checkout>]
 
-keep also migrates: if the branch's build_loop.yml or build_loop_auto.yml still
-has the LnL customization commands (the ones the builder removes on publish),
-their customizations become the selection, so keep installs them.
+Reads the inputs as JSON from INPUTS_JSON and writes SELECTION (comma-separated
+names in catalog order, empty = status only) to GITHUB_ENV.
+
+- Ticked boxes: exactly those customizations.
+- keep: what the builder installed on the branch, plus the customizations in the
+  LnL commands of the build workflows. Those commands are removed on publish.
+
+A customization is never left out quietly: anything that cannot be carried over
+stops the run before the branch is changed.
 """
 
+import glob
 import json
 import os
-import re
 import sys
 
-BUILD_FILES = (".github/workflows/build_loop.yml", ".github/workflows/build_loop_auto.yml")
-# Names the old CustomizationSelect.sh accepted for a customization.
-LEGACY_ALIASES = {"2002": "profiles"}
-PATCH_URL = re.compile(r"loopandlearn/customization/main/([A-Za-z0-9_]+)/")
+import strip_lnl
+
+FORM_FIELDS = {"target_repo", "target_branch", "keep"}
 
 
-def legacy_names(text):
-    """Customization names from the LnL commands in a build workflow, in file order."""
-    names = []
-    lines = text.splitlines()
-    for i, line in enumerate(lines):
-        if line.lstrip().startswith("#"):
-            continue
-        if "CustomizationSelect.sh)" in line:
-            j = i + 1
-            while j < len(lines):
-                names += re.findall(r"[A-Za-z0-9_]+", lines[j])
-                if not lines[j].rstrip().endswith("\\"):
-                    break
-                j += 1
-        elif "loopandlearn/customization/main/" in line:
-            names += PATCH_URL.findall(line)
-    return [LEGACY_ALIASES.get(n, n) for n in names]
+class Stop(Exception):
+    pass
 
 
-def migrated(target, known):
-    """Known customization names from the branch's LnL commands, or None if it has none."""
-    found = []
-    for rel in BUILD_FILES:
+def old_commands(target, catalog):
+    """Return {workflow file: names} for the build workflows that have LnL commands."""
+    found, problems = {}, []
+    for rel in strip_lnl.BUILD_FILES:
         path = os.path.join(target, rel)
-        if os.path.isfile(path):
-            with open(path, encoding="utf-8") as fh:
-                found += legacy_names(fh.read())
-    if not found:
-        return None
-    unknown = [n for n in dict.fromkeys(found) if n not in known]
-    for name in unknown:
-        print(f"::warning::{name} is not in the builder catalog, so it is not installed. Use the GitHub workflow for it.")
-    return [n for n in known if n in found]
+        if not os.path.isfile(path):
+            continue
+        with open(path, encoding="utf-8", newline="") as fh:
+            names, bad, _ = strip_lnl.parse(fh.read(), catalog)
+        problems += [f"{os.path.basename(rel)}, {p}" for p in bad]
+        if names:
+            found[os.path.basename(rel)] = names
+    return found, problems
 
 
-def compose(inputs, catalog, target="target"):
+def installed(target):
+    path = os.path.join(target, "lnl-customizations.json")
+    if os.path.isfile(path):
+        with open(path, encoding="utf-8") as fh:
+            return json.load(fh)["selection"]
+    if glob.glob(os.path.join(target, "patches", "lnl-*")):
+        raise Stop("patches/ has lnl-* files but lnl-customizations.json is missing, so what is installed "
+                   "is unknown. Tick the customizations you want instead of keep.")
+    return []
+
+
+def compose(inputs, catalog, target):
+    """Return (names, messages for the summary)."""
     known = [e["name"] for e in catalog["customizations"]]
-    keep = bool(inputs.get("keep"))
-    ticked = [n for n in known if inputs.get(n) is True or str(inputs.get(n)).lower() == "true"]
+    on = {k for k, v in inputs.items() if k not in FORM_FIELDS and str(v).lower() not in ("", "false", "none")}
+    keep = str(inputs.get("keep")).lower() == "true"
+    if on - set(known):
+        raise Stop(f"Not available in this builder: {', '.join(sorted(on - set(known)))}. "
+                   "Sync your fork of the builder to get the current form.")
+    found, problems = old_commands(target, catalog)
 
-    if keep and ticked:
-        raise SystemExit("Tick keep alone, or tick boxes, not both")
-    if keep:
-        names = migrated(target, known)
-        if names is None:
-            return "keep"
-        return ",".join(names) or "keep"
-    return ",".join(ticked)
+    if not keep and not on:
+        messages = [f"{f} has old customization commands for: {', '.join(n)}. Run with only keep ticked to move them here."
+                    for f, n in found.items()]
+        return [], messages + problems
+
+    if problems:
+        raise Stop("Your build workflow has customizations that cannot be moved to this builder:\n"
+                   + "\n".join(f"- {p}" for p in problems)
+                   + "\n\nTo stay with them, keep building as before and do not use this builder. "
+                     "To go on without them, delete them from the workflow file and run again.")
+    if not keep:
+        if found:
+            raise Stop("Your build workflow still has old customization commands. Run once with only keep "
+                       "ticked to move them here, then change the selection.")
+        return [n for n in known if n in on], []
+
+    if len({frozenset(n) for n in found.values()}) > 1:
+        raise Stop("The build workflows have different customizations. Make them the same and run again:\n"
+                   + "\n".join(f"- {f}: {', '.join(n)}" for f, n in found.items()))
+    before = installed(target)
+    gone = [n for n in before if n not in known]
+    if gone:
+        raise Stop(f"Installed but no longer available: {', '.join(gone)}. "
+                   "Tick the customizations you want instead of keep.")
+    wanted = set(before).union(*found.values())
+    messages = [f"Moved from {f}: {', '.join(n)}" for f, n in found.items()]
+    if on:
+        messages.append(f"keep is ticked, so these boxes were ignored: {', '.join(n for n in known if n in on)}")
+    if not wanted:
+        messages.append("Nothing is installed on the branch, so there is nothing to keep.")
+    return [n for n in known if n in wanted], messages
+
+
+def report(text):
+    path = os.environ.get("GITHUB_STEP_SUMMARY")
+    if path and text:
+        with open(path, "a", encoding="utf-8") as fh:
+            fh.write(text + "\n\n")
 
 
 def main(argv):
     with open(argv[0], encoding="utf-8") as fh:
         catalog = json.load(fh)
-    target = argv[1] if len(argv) > 1 else "target"
     inputs = json.loads(os.environ.get("INPUTS_JSON") or "{}")
-    selection = compose(inputs, catalog, target)
+    try:
+        names, messages = compose(inputs, catalog, argv[1] if len(argv) > 1 else "target")
+    except Stop as exc:
+        report(f"## Nothing was changed\n\n{exc}")
+        print("::error::" + str(exc).replace("%", "%25").replace("\n", "%0A"))
+        return 2
+    report("\n".join(f"- {m}" for m in messages))
+    for message in messages:
+        print(message)
+    selection = ",".join(names)
     print(f"selection: {selection or '(status only)'}")
-    env_file = os.environ.get("GITHUB_ENV")
-    if env_file:
-        with open(env_file, "a", encoding="utf-8") as fh:
+    if os.environ.get("GITHUB_ENV"):
+        with open(os.environ["GITHUB_ENV"], "a", encoding="utf-8") as fh:
             fh.write(f"SELECTION={selection}\n")
     return 0
 
 
 if __name__ == "__main__":
-    try:
-        sys.exit(main(sys.argv[1:]))
-    except SystemExit as exc:
-        if exc.code not in (0, None):
-            print(f"::error::{exc.code}")
-        sys.exit(exc.code if isinstance(exc.code, int) else 2)
+    sys.exit(main(sys.argv[1:]))

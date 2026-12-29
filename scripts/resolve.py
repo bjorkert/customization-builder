@@ -13,16 +13,11 @@ import glob
 import json
 import os
 import shutil
-import stat
 import subprocess
 import sys
 
 OWNED_PREFIX = "lnl-"
 STATE_FILE = "lnl-customizations.json"
-
-
-class UsageError(Exception):
-    pass
 
 
 def git(ws, *args):
@@ -161,12 +156,7 @@ def write_summary(path, catalog, branch, lines_or_none, installed_names, failed,
         out.append("| Customization | Available | Installed |")
         out.append("|---|---|---|")
         for item in lines_or_none:
-            if item["available"]:
-                avail = "yes"
-            elif item["available"] is None:
-                avail = "no: " + item.get("reason", "")
-            else:
-                avail = "no"
+            avail = "yes" if item["available"] else "no"
             out.append(f"| {item['title']} (`{item['name']}`) | {avail} | {'yes' if item['installed'] else ''} |")
         out.append("")
     if failed:
@@ -212,7 +202,7 @@ def main(argv):
     ap.add_argument("--patch-source", required=True, help="checkout of the patch repository")
     ap.add_argument("--workspace", required=True, help="checkout of the LoopWorkspace fork, submodules included")
     ap.add_argument("--branch", required=True, help="branch of the fork being customized: main, dev or next-dev")
-    ap.add_argument("--select", default="", help="comma-separated names; empty = status; 'keep' = installed selection")
+    ap.add_argument("--select", default="", help="comma-separated names; empty = status")
     ap.add_argument("--state", help="lnl-customizations.json from the branch, if present")
     ap.add_argument("--summary", help="file to append the markdown summary to")
     ap.add_argument("--builder-commit", default="")
@@ -227,7 +217,7 @@ def main(argv):
     if args.state and os.path.isfile(args.state):
         with open(args.state, encoding="utf-8") as fh:
             state = json.load(fh)
-    installed_names = [i["name"] for i in state.get("installed", [])]
+    installed_names = state.get("selection", [])
 
     ws = os.path.abspath(args.workspace)
     summary = args.summary
@@ -237,23 +227,15 @@ def main(argv):
         lines = status(catalog, args.branch, ws, args.patch_source, installed_names, base)
         if summary:
             write_summary(summary, catalog, args.branch, lines, installed_names, [], "status",
-                          "Status only. Nothing was changed. Enter names in `selection` to apply.")
+                          "Status only. Nothing was changed.")
         for item in lines:
             print(f"{item['name']}: available={item['available']} installed={item['installed']}")
         return 0
 
-    if args.select.strip() == "keep":
-        requested = installed_names
-    else:
-        requested = [s.strip() for s in args.select.split(",") if s.strip()]
-
-    dropped = [n for n in requested if n not in known]
-    for name in dropped:
-        if args.select.strip() == "keep":
-            print(f"::warning::{name} is no longer in the catalog and is removed")
-        else:
-            print(f"::error::Unknown customization '{name}'")
-    if dropped and args.select.strip() != "keep":
+    requested = [s.strip() for s in args.select.split(",") if s.strip()]
+    unknown = [n for n in requested if n not in known]
+    if unknown:
+        print(f"::error::Unknown customization: {', '.join(unknown)}")
         return 2
     requested = [n for n in known if n in set(requested)]
     selection = set(requested)
@@ -278,7 +260,7 @@ def main(argv):
     installed = [{"name": name, "file": variant["file"], "provides": sorted(variant_provides(
         next(e for e in catalog["customizations"] if e["name"] == name), variant))}
         for name, variant, _ in chosen]
-    owned = write_owned(ws, chosen)
+    write_owned(ws, chosen)
 
     ok, bad = verify_consumer(ws)
     if not ok:
@@ -311,9 +293,6 @@ def main(argv):
 if __name__ == "__main__":
     try:
         sys.exit(main(sys.argv[1:]))
-    except UsageError as exc:
-        print(f"::error::{exc}")
-        sys.exit(2)
     except RuntimeError as exc:
         print(f"::error::{exc}")
         sys.exit(1)
