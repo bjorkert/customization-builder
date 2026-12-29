@@ -1,0 +1,120 @@
+name: Customize LoopWorkspace
+
+# Run from your own fork of this repository. The builder code and the patch
+# catalog are read from the upstream repositories at run time, so a fork only
+# needs to be synced when this workflow file itself changes.
+#
+# The patches are committed to the branch you build from (its default branch
+# unless target_branch is set). Nothing else in that branch is changed.
+#
+# selection:
+#   empty  - show status for the branch (nothing is written)
+#   keep   - re-resolve the customizations installed on the branch (update)
+#   names  - comma-separated customization names, replacing the installed set
+
+on:
+  workflow_dispatch:
+    inputs:
+      target_repo:
+        description: "Your LoopWorkspace fork, owner/name"
+        required: true
+      target_branch:
+        description: "Existing branch to modify. Empty = the fork's default branch"
+        required: false
+        default: ""
+      selection:
+        description: "Empty = status, keep = update installed set, or comma-separated names"
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  customize:
+    name: Resolve and publish patches
+    runs-on: ubuntu-latest
+    env:
+      BUILDER_REPO: loopandlearn/customization-builder
+      BUILDER_REF: main
+      PATCH_REPO: loopandlearn/customization
+      PATCH_REF: main
+      TARGET_REPO_INPUT: ${{ inputs.target_repo }}
+      TARGET_BRANCH_INPUT: ${{ inputs.target_branch }}
+      SELECTION: ${{ inputs.selection }}
+    steps:
+      - name: Find branch to modify
+        id: branch
+        env:
+          GH_PAT: ${{ secrets.GH_PAT }}
+        run: |
+          BR="$TARGET_BRANCH_INPUT"
+          if [ -z "$BR" ]; then
+            BR=$(curl -fsSL -H "Authorization: Bearer $GH_PAT" \
+              "https://api.github.com/repos/$TARGET_REPO_INPUT" \
+              | python3 -c 'import json,sys; print(json.load(sys.stdin)["default_branch"])')
+          fi
+          if [ -z "$BR" ]; then
+            echo "::error::Could not find the branch to modify"
+            exit 1
+          fi
+          echo "name=$BR" >> "$GITHUB_OUTPUT"
+
+      - name: Get builder code from upstream
+        uses: actions/checkout@v5
+        with:
+          repository: ${{ env.BUILDER_REPO }}
+          ref: ${{ env.BUILDER_REF }}
+          path: builder
+
+      - name: Get patch catalog source from upstream
+        uses: actions/checkout@v5
+        with:
+          repository: ${{ env.PATCH_REPO }}
+          ref: ${{ env.PATCH_REF }}
+          path: patchsrc
+
+      - name: Get your LoopWorkspace fork
+        uses: actions/checkout@v5
+        with:
+          repository: ${{ inputs.target_repo }}
+          token: ${{ secrets.GH_PAT }}
+          ref: ${{ steps.branch.outputs.name }}
+          path: target
+          submodules: recursive
+          fetch-depth: 1
+
+      - name: Resolve selection
+        env:
+          BRANCH: ${{ steps.branch.outputs.name }}
+        run: |
+          set +e
+          python3 builder/scripts/resolve.py \
+            --catalog builder/catalog.json \
+            --patch-source patchsrc \
+            --workspace target \
+            --branch "$BRANCH" \
+            --select "$SELECTION" \
+            --state target/lnl-customizations.json \
+            --summary "$GITHUB_STEP_SUMMARY" \
+            --builder-commit "$(git -C builder rev-parse HEAD)" \
+            --patch-commit "$(git -C patchsrc rev-parse HEAD)"
+          RC=$?
+          echo "RESOLVE_RC=$RC" >> "$GITHUB_ENV"
+          exit $RC
+
+      - name: Commit patches to the branch
+        if: env.SELECTION != '' && env.RESOLVE_RC == '0'
+        working-directory: target
+        env:
+          BRANCH: ${{ steps.branch.outputs.name }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A -- patches ci_scripts lnl-customizations.json
+          if git diff --cached --quiet; then
+            echo "Nothing changed"
+            exit 0
+          fi
+          git commit -q -m "Update customization patches"
+          git push origin "HEAD:refs/heads/$BRANCH"
