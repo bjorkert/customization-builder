@@ -13,7 +13,6 @@ import sys
 
 def compose(inputs, catalog):
     known = [e["name"] for e in catalog["customizations"]]
-    unavailable = {u["name"]: u["reason"] for u in catalog["unavailable"]}
     keep = bool(inputs.get("keep"))
     ticked = [n for n in known if inputs.get(n) is True or str(inputs.get(n)).lower() == "true"]
     extra = [s.strip() for s in str(inputs.get("extra") or "").split(",") if s.strip()]
@@ -24,8 +23,6 @@ def compose(inputs, catalog):
         return "keep"
 
     for name in extra:
-        if name in unavailable:
-            raise SystemExit(f"{name} is not available: {unavailable[name]}")
         if name not in known:
             raise SystemExit(f"Unknown customization in extra: {name}")
     chosen = ticked + [n for n in extra if n not in ticked]

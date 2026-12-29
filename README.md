@@ -50,7 +50,7 @@ Other files in `patches/` are yours and are never changed. The trial applies the
 
 ## Known limits
 
-- `xdrip_cgm` is listed as unavailable. It needs a submodule cloned after the patch is applied, and the patch-folder mechanism does not do that.
+- `xdrip_cgm` is not supported. It needs a submodule cloned after the patch is applied, which the patch folder does not do. Builds that need it must use the GitHub workflow, not this one.
 - Some customizations conflict with each other, for example `low_carb_limit` and `high_carb_limit`. The summary names the pair.
 - Patch files are copied verbatim from upstream. The builder checks that they apply in order, not what they change.
 - Not verified yet: whether Xcode Cloud runs `ci_post_clone.sh` after submodules are checked out. The script needs them for patches that touch `LoopKit` or `Loop`.

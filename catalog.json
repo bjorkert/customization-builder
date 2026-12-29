@@ -16,8 +16,15 @@
       "title": "Increase Future Carbs Limit to 4 hours",
       "notes": [],
       "variants": [
-        { "file": "future_carbs_4h/dev_future_carbs_4h.patch", "branches": ["dev"] },
-        { "file": "future_carbs_4h/future_carbs_4h.patch" }
+        {
+          "file": "future_carbs_4h/dev_future_carbs_4h.patch",
+          "branches": [
+            "dev"
+          ]
+        },
+        {
+          "file": "future_carbs_4h/future_carbs_4h.patch"
+        }
       ]
     },
     {
@@ -25,8 +32,15 @@
       "title": "Modify Carb Warning & Limit: Low Carb to 49 & 99",
       "notes": [],
       "variants": [
-        { "file": "low_carb_limit/dev_low_carb_limit.patch", "branches": ["dev"] },
-        { "file": "low_carb_limit/low_carb_limit.patch" }
+        {
+          "file": "low_carb_limit/dev_low_carb_limit.patch",
+          "branches": [
+            "dev"
+          ]
+        },
+        {
+          "file": "low_carb_limit/low_carb_limit.patch"
+        }
       ]
     },
     {
@@ -34,8 +48,15 @@
       "title": "Modify Carb Warning & Limit: High Carb to 201 & 300",
       "notes": [],
       "variants": [
-        { "file": "high_carb_limit/dev_high_carb_limit.patch", "branches": ["dev"] },
-        { "file": "high_carb_limit/high_carb_limit.patch" }
+        {
+          "file": "high_carb_limit/dev_high_carb_limit.patch",
+          "branches": [
+            "dev"
+          ]
+        },
+        {
+          "file": "high_carb_limit/high_carb_limit.patch"
+        }
       ]
     },
     {
@@ -43,7 +64,9 @@
       "title": "Disable Authentication Requirement",
       "notes": [],
       "variants": [
-        { "file": "no_auth/no_auth.patch" }
+        {
+          "file": "no_auth/no_auth.patch"
+        }
       ]
     },
     {
@@ -51,7 +74,9 @@
       "title": "Override Insulin Needs Picker (50% to 200%, steps of 5%)",
       "notes": [],
       "variants": [
-        { "file": "override_sens/override_sens.patch" }
+        {
+          "file": "override_sens/override_sens.patch"
+        }
       ]
     },
     {
@@ -59,7 +84,9 @@
       "title": "Add now line to charts",
       "notes": [],
       "variants": [
-        { "file": "now_line/now_line.patch" }
+        {
+          "file": "now_line/now_line.patch"
+        }
       ]
     },
     {
@@ -67,7 +94,9 @@
       "title": "Modify Logo to include LnL icon",
       "notes": [],
       "variants": [
-        { "file": "lnl_icon/lnl_icon.patch" }
+        {
+          "file": "lnl_icon/lnl_icon.patch"
+        }
       ]
     },
     {
@@ -75,7 +104,9 @@
       "title": "Remove Loop Title on Watch App",
       "notes": [],
       "variants": [
-        { "file": "watch_title/watch_title.patch" }
+        {
+          "file": "watch_title/watch_title.patch"
+        }
       ]
     },
     {
@@ -83,8 +114,15 @@
       "title": "2 hour Absorption Time for Lollipop",
       "notes": [],
       "variants": [
-        { "file": "2hlollipop/dev_2hlollipop.patch", "branches": ["dev"] },
-        { "file": "2hlollipop/2hlollipop.patch" }
+        {
+          "file": "2hlollipop/dev_2hlollipop.patch",
+          "branches": [
+            "dev"
+          ]
+        },
+        {
+          "file": "2hlollipop/2hlollipop.patch"
+        }
       ]
     },
     {
@@ -92,7 +130,9 @@
       "title": "Display 2 Days of Meal History",
       "notes": [],
       "variants": [
-        { "file": "meal_days/meal_days.patch" }
+        {
+          "file": "meal_days/meal_days.patch"
+        }
       ]
     },
     {
@@ -100,8 +140,18 @@
       "title": "Display a Week of Meal History (Slow after Restart)",
       "notes": [],
       "variants": [
-        { "file": "meal_week/nextdev_meal_week.patch", "branches": ["next-dev"] },
-        { "file": "meal_week/dev_meal_week.patch", "branches": ["dev"] }
+        {
+          "file": "meal_week/nextdev_meal_week.patch",
+          "branches": [
+            "next-dev"
+          ]
+        },
+        {
+          "file": "meal_week/dev_meal_week.patch",
+          "branches": [
+            "dev"
+          ]
+        }
       ]
     },
     {
@@ -113,7 +163,9 @@
         "https://www.loopandlearn.org/custom-code#custom-list"
       ],
       "variants": [
-        { "file": "cgm_sensor_notes/cgm_sensor_notes.patch" }
+        {
+          "file": "cgm_sensor_notes/cgm_sensor_notes.patch"
+        }
       ]
     },
     {
@@ -124,15 +176,74 @@
         "https://www.loopandlearn.org/loop-features-in-development#profiles"
       ],
       "variants": [
-        { "file": "basal_lock/main3149_basal_lock_profiles.patch", "provides": ["profiles", "basal_lock"], "branches": ["main"] },
-        { "file": "basal_lock/main3144_basal_lock_profiles.patch", "provides": ["profiles", "basal_lock"], "branches": ["main"] },
-        { "file": "profiles/main382_profiles_basal_lock.patch", "provides": ["profiles", "basal_lock"], "branches": ["main"] },
-        { "file": "profiles/main380_profiles_basal_lock.patch", "provides": ["profiles", "basal_lock"], "branches": ["main"] },
-        { "file": "basal_lock/basal_lock_profiles.patch", "provides": ["profiles", "basal_lock"] },
-        { "file": "profiles/dev_profiles.patch", "branches": ["dev"] },
-        { "file": "profiles/main382_profiles.patch", "branches": ["main"] },
-        { "file": "profiles/main380_profiles.patch", "branches": ["main"] },
-        { "file": "profiles/profiles.patch" }
+        {
+          "file": "basal_lock/main3149_basal_lock_profiles.patch",
+          "provides": [
+            "profiles",
+            "basal_lock"
+          ],
+          "branches": [
+            "main"
+          ]
+        },
+        {
+          "file": "basal_lock/main3144_basal_lock_profiles.patch",
+          "provides": [
+            "profiles",
+            "basal_lock"
+          ],
+          "branches": [
+            "main"
+          ]
+        },
+        {
+          "file": "profiles/main382_profiles_basal_lock.patch",
+          "provides": [
+            "profiles",
+            "basal_lock"
+          ],
+          "branches": [
+            "main"
+          ]
+        },
+        {
+          "file": "profiles/main380_profiles_basal_lock.patch",
+          "provides": [
+            "profiles",
+            "basal_lock"
+          ],
+          "branches": [
+            "main"
+          ]
+        },
+        {
+          "file": "basal_lock/basal_lock_profiles.patch",
+          "provides": [
+            "profiles",
+            "basal_lock"
+          ]
+        },
+        {
+          "file": "profiles/dev_profiles.patch",
+          "branches": [
+            "dev"
+          ]
+        },
+        {
+          "file": "profiles/main382_profiles.patch",
+          "branches": [
+            "main"
+          ]
+        },
+        {
+          "file": "profiles/main380_profiles.patch",
+          "branches": [
+            "main"
+          ]
+        },
+        {
+          "file": "profiles/profiles.patch"
+        }
       ]
     },
     {
@@ -143,12 +254,39 @@
         "https://www.loopandlearn.org/loop-features-in-development#basal-lock"
       ],
       "variants": [
-        { "file": "basal_lock/dev_basal_lock.patch", "branches": ["dev"] },
-        { "file": "basal_lock/main3149_basal_lock.patch", "branches": ["main"] },
-        { "file": "basal_lock/main3144_basal_lock.patch", "branches": ["main"] },
-        { "file": "basal_lock/main382_basal_lock.patch", "branches": ["main"] },
-        { "file": "basal_lock/main380_basal_lock.patch", "branches": ["main"] },
-        { "file": "basal_lock/basal_lock.patch" }
+        {
+          "file": "basal_lock/dev_basal_lock.patch",
+          "branches": [
+            "dev"
+          ]
+        },
+        {
+          "file": "basal_lock/main3149_basal_lock.patch",
+          "branches": [
+            "main"
+          ]
+        },
+        {
+          "file": "basal_lock/main3144_basal_lock.patch",
+          "branches": [
+            "main"
+          ]
+        },
+        {
+          "file": "basal_lock/main382_basal_lock.patch",
+          "branches": [
+            "main"
+          ]
+        },
+        {
+          "file": "basal_lock/main380_basal_lock.patch",
+          "branches": [
+            "main"
+          ]
+        },
+        {
+          "file": "basal_lock/basal_lock.patch"
+        }
       ]
     },
     {
@@ -159,8 +297,18 @@
         "https://www.loopandlearn.org/loop-features-in-development#negative-insulin"
       ],
       "variants": [
-        { "file": "negative_insulin/dev_negative_insulin.patch", "branches": ["dev"] },
-        { "file": "negative_insulin/main380_negative_insulin.patch", "branches": ["main"] }
+        {
+          "file": "negative_insulin/dev_negative_insulin.patch",
+          "branches": [
+            "dev"
+          ]
+        },
+        {
+          "file": "negative_insulin/main380_negative_insulin.patch",
+          "branches": [
+            "main"
+          ]
+        }
       ]
     },
     {
@@ -173,9 +321,25 @@
         "https://www.loopandlearn.org/loop-features-in-development#remote-window"
       ],
       "variants": [
-        { "file": "remote_carb_edit/remote_carb_edit_remote_window.patch", "provides": ["remote_window", "remote_carb_edit"], "branches": ["main"] },
-        { "file": "remote_window/dev_remote_window.patch", "branches": ["dev"] },
-        { "file": "remote_window/remote_window.patch" }
+        {
+          "file": "remote_carb_edit/remote_carb_edit_remote_window.patch",
+          "provides": [
+            "remote_window",
+            "remote_carb_edit"
+          ],
+          "branches": [
+            "main"
+          ]
+        },
+        {
+          "file": "remote_window/dev_remote_window.patch",
+          "branches": [
+            "dev"
+          ]
+        },
+        {
+          "file": "remote_window/remote_window.patch"
+        }
       ]
     },
     {
@@ -187,16 +351,16 @@
         "https://www.loopandlearn.org/custom-code#custom-list"
       ],
       "variants": [
-        { "file": "remote_carb_edit/dev_remote_carb_edit.patch", "branches": ["dev"] },
-        { "file": "remote_carb_edit/remote_carb_edit.patch" }
+        {
+          "file": "remote_carb_edit/dev_remote_carb_edit.patch",
+          "branches": [
+            "dev"
+          ]
+        },
+        {
+          "file": "remote_carb_edit/remote_carb_edit.patch"
+        }
       ]
-    }
-  ],
-  "unavailable": [
-    {
-      "name": "xdrip_cgm",
-      "title": "Add xDrip4iOS as a CGM (clones xdrip-client-swift)",
-      "reason": "Needs the xdrip-client-swift submodule cloned after the patch is applied, which the patches folder does not do"
     }
   ]
 }

@@ -159,9 +159,6 @@ def status(catalog, branch, ws, patch_src, installed, base):
                 break
         lines.append({"name": entry["name"], "title": entry["title"], "available": ok,
                       "installed": entry["name"] in installed})
-    for item in catalog["unavailable"]:
-        lines.append({"name": item["name"], "title": item["title"], "available": None,
-                      "reason": item["reason"], "installed": item["name"] in installed})
     return lines
 
 
@@ -246,7 +243,6 @@ def main(argv):
     with open(args.catalog, encoding="utf-8") as fh:
         catalog = json.load(fh)
     known = [e["name"] for e in catalog["customizations"]]
-    unavailable = {u["name"] for u in catalog["unavailable"]}
 
     state = {}
     if args.state and os.path.isfile(args.state):
@@ -274,10 +270,7 @@ def main(argv):
 
     dropped = [n for n in requested if n not in known]
     for name in dropped:
-        if name in unavailable:
-            reason = next(u["reason"] for u in catalog["unavailable"] if u["name"] == name)
-            print(f"::error::{name} is not available: {reason}")
-        elif args.select.strip() == "keep":
+        if args.select.strip() == "keep":
             print(f"::warning::{name} is no longer in the catalog and is removed")
         else:
             print(f"::error::Unknown customization '{name}'")

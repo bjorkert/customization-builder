@@ -93,7 +93,7 @@ resolve --select "gone" >/dev/null 2>&1; check "new selection with unknown name 
 
 # 7. combined variant: one patch covers two customizations, used only when both are selected
 cat > "$SYN" <<'JSON'
-{"schema":1,"warning":["w"],"unavailable":[],"customizations":[
+{"schema":1,"warning":["w"],"customizations":[
  {"name":"no_auth","title":"na","notes":[],"variants":[
    {"file":"no_auth/no_auth.patch","provides":["no_auth","override_sens"]},
    {"file":"no_auth/no_auth.patch"}]},
