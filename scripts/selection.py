@@ -3,7 +3,7 @@
 
 Reads the inputs as JSON from INPUTS_JSON and writes SELECTION to GITHUB_ENV.
 Empty = status only. keep = update the installed set. Otherwise the ticked
-boxes plus the names in "extra", in catalog order.
+boxes, in catalog order.
 """
 
 import json
@@ -15,18 +15,12 @@ def compose(inputs, catalog):
     known = [e["name"] for e in catalog["customizations"]]
     keep = bool(inputs.get("keep"))
     ticked = [n for n in known if inputs.get(n) is True or str(inputs.get(n)).lower() == "true"]
-    extra = [s.strip() for s in str(inputs.get("extra") or "").split(",") if s.strip()]
 
-    if keep and (ticked or extra):
-        raise SystemExit("Tick keep alone, or tick boxes / type names, not both")
+    if keep and ticked:
+        raise SystemExit("Tick keep alone, or tick boxes, not both")
     if keep:
         return "keep"
-
-    for name in extra:
-        if name not in known:
-            raise SystemExit(f"Unknown customization in extra: {name}")
-    chosen = ticked + [n for n in extra if n not in ticked]
-    return ",".join(n for n in known if n in chosen)
+    return ",".join(ticked)
 
 
 def main(argv):

@@ -13,7 +13,7 @@ Cloud.
 3. Enable Actions in your fork and run **Customize LoopWorkspace** from the Actions tab.
    - `target_repo`: empty means `<your builder fork owner>/LoopWorkspace`. Otherwise give another fork as `owner/name`.
    - `target_branch`: an existing branch to modify. Defaults to `main`. Empty means the fork's default branch.
-   - One box per customization. Tick the ones you want and the installed set is replaced with them. Names that are not in the list go in `extra`, comma-separated.
+   - One box per customization. Tick the ones you want and the installed set is replaced with them.
    - `keep`: tick to update the customizations already on the branch, for example after the fork or the patch catalog changed. Do not combine it with other boxes.
    - All boxes empty: status only, nothing is written.
 4. Read the job summary. It lists what is available for the branch, what was applied, what was not and why, and the warnings and notes for the applied customizations.

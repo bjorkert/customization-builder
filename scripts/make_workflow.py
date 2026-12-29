@@ -15,7 +15,7 @@ ROOT = os.path.dirname(HERE)
 CATALOG = os.path.join(ROOT, "catalog.json")
 WORKFLOW = os.path.join(ROOT, ".github", "workflows", "customize.yml")
 
-RESERVED = {"target_repo", "target_branch", "keep", "extra"}
+RESERVED = {"target_repo", "target_branch", "keep"}
 
 HEADER = """name: Customize LoopWorkspace
 
@@ -24,8 +24,7 @@ HEADER = """name: Customize LoopWorkspace
 # Run from your own fork of this repository. The builder code and the patch
 # catalog are read from the upstream repositories at run time, so a fork only
 # needs to be synced when this workflow file changes. Sync after upstream
-# changes catalog.json, or the new customizations are missing from the form
-# (they can still be typed in "extra").
+# changes catalog.json, or the new customizations are missing from the form.
 #
 # The patches are committed to the branch you build from. On publish, the LnL
 # customization commands are removed from build_loop.yml and build_loop_auto.yml
@@ -51,10 +50,6 @@ on:
         type: boolean
         required: false
         default: false
-      extra:
-        description: "Names not in the list below, comma-separated (optional)"
-        required: false
-        default: ""
 @@MENU@@
 permissions:
   contents: read
