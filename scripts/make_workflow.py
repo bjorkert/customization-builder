@@ -65,6 +65,26 @@ jobs:
       PATCH_REPO: loopandlearn/customization
       PATCH_REF: main
     steps:
+      - name: Update this fork of the builder
+        if: github.repository != env.BUILDER_REPO
+        env:
+          GH_TOKEN: ${{ secrets.GH_PAT }}
+        run: |
+          if RESULT=$(gh api --method POST "repos/$GITHUB_REPOSITORY/merge-upstream" -f branch="$BUILDER_REF" --jq .merge_type); then
+            echo "Fork update: $RESULT"
+            if [ "$RESULT" != "none" ]; then
+              MSG="Your fork of the builder was updated. Reload the Actions page before the next run, since the list of customizations may have changed."
+              echo "::notice::$MSG"
+              echo "> $MSG" >> "$GITHUB_STEP_SUMMARY"
+              echo >> "$GITHUB_STEP_SUMMARY"
+            fi
+          else
+            MSG="Your fork of the builder could not be updated, so the list of customizations may be old. Open your fork on GitHub and use Sync fork."
+            echo "::warning::$MSG"
+            echo "> $MSG" >> "$GITHUB_STEP_SUMMARY"
+            echo >> "$GITHUB_STEP_SUMMARY"
+          fi
+
       - name: Get builder code from upstream
         uses: actions/checkout@v5
         with:
