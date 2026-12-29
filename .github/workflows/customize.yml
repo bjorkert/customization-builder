@@ -8,8 +8,9 @@ name: Customize LoopWorkspace
 # changes catalog.json, or the new customizations are missing from the form
 # (they can still be typed in "extra").
 #
-# The patches are committed to the branch you build from. Nothing else in that
-# branch is changed.
+# The patches are committed to the branch you build from. On publish, the LnL
+# customization commands are removed from build_loop.yml and build_loop_auto.yml
+# on that branch, so the patches in patches/ are the only source.
 #
 # Form: leave every box empty to show status only. Tick boxes to replace the
 # installed set with those customizations, or tick keep to update the installed
@@ -217,7 +218,14 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A -- patches ci_scripts lnl-customizations.json
+          PATHS="patches ci_scripts lnl-customizations.json"
+          for f in .github/workflows/build_loop.yml .github/workflows/build_loop_auto.yml; do
+            if [ -f "$f" ]; then
+              python3 ../builder/scripts/strip_lnl.py "$f"
+              PATHS="$PATHS $f"
+            fi
+          done
+          git add -A -- $PATHS
           if git diff --cached --quiet; then
             echo "Nothing changed"
             exit 0
