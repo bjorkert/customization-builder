@@ -254,7 +254,7 @@ def main(argv):
             print(f"::error::Unknown customization '{name}'")
     if dropped and args.select.strip() != "keep":
         return 2
-    requested = [n for n in requested if n in known]
+    requested = [n for n in known if n in set(requested)]
     selection = set(requested)
 
     base = own_patch_files(ws)
