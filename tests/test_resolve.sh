@@ -17,7 +17,7 @@ STATE="$WS/lnl-customizations.json"
 SYN="$(mktemp -t lnlsyn).json"
 fails=0
 
-if git -C "$WS" ls-files | grep -Eq '^patches/lnl-|^lnl-customizations.json|^ci_scripts/'; then
+if git -C "$WS" ls-files | grep -Eq '^patches/lnl-|^lnl-customizations.json'; then
     echo "The workspace tracks builder files. Check out a base without them (for example main) first."
     exit 2
 fi
@@ -25,10 +25,9 @@ fi
 reset_ws() {
     git -C "$WS" reset -q --hard
     git -C "$WS" submodule foreach --recursive "git reset -q --hard && git clean -fdq" >/dev/null 2>&1
-    git -C "$WS" clean -fdq -e patches -e ci_scripts -e lnl-customizations.json
+    git -C "$WS" clean -fdq -e patches -e lnl-customizations.json
     rm -f "$STATE"
     find "$WS/patches" -maxdepth 1 -name 'lnl-*' -delete 2>/dev/null
-    rm -rf "$WS/ci_scripts"
 }
 
 resolve() {
@@ -48,7 +47,7 @@ pass_or_fail() {  # pass_or_fail <name> <command...>
 consumer_apply() {  # apply everything in patches/ in order on a clean tree, as a build does
     git -C "$WS" reset -q --hard
     git -C "$WS" submodule foreach --recursive "git reset -q --hard && git clean -fdq" >/dev/null 2>&1
-    git -C "$WS" clean -fdq -e patches -e ci_scripts -e lnl-customizations.json
+    git -C "$WS" clean -fdq -e patches -e lnl-customizations.json
     (cd "$WS" && shopt -s nullglob && git apply --allow-empty --whitespace=nowarn ./patches/*)
 }
 
@@ -110,6 +109,29 @@ pass_or_fail "alone uses the plain variant" python3 -c 'import json,sys;d=json.l
 
 rm -f "$SYN"
 reset_ws
+
+# 8. the builder never touches ci_scripts/: a run with a selection leaves the branch's hook as it was
+before="$(git -C "$WS" ls-files -s -- ci_scripts | sort | shasum)"
+resolve --select "no_auth" >/dev/null 2>&1
+after="$(git -C "$WS" ls-files -s -- ci_scripts | sort | shasum)"
+pass_or_fail "ci_scripts left as it was" test "$before" = "$after"
+reset_ws
+# 9. keep migrates the LnL commands of an old build workflow into the selection; unknown names are skipped
+MIG="$(mktemp -d -t lnlmig)"
+mkdir -p "$MIG/.github/workflows"
+cat > "$MIG/.github/workflows/build_loop.yml" <<'YAML'
+          /bin/bash -c "$(curl -fsSL \
+          https://raw.githubusercontent.com/loopandlearn/lnl-scripts/main/CustomizationSelect.sh)" \
+          basal_lock \
+          2002 \
+          xdrip_cgm
+
+          curl -L https://raw.githubusercontent.com/loopandlearn/customization/main/remote_carb_edit/remote_carb_edit.patch | git apply -v --whitespace=fix
+YAML
+migrated="$(INPUTS_JSON='{"keep":true}' GITHUB_ENV=/dev/null python3 "$(dirname "$RES")/selection.py" "$CAT" "$MIG" 2>/dev/null | sed -n 's/^selection: //p')"
+pass_or_fail "keep migrates LnL commands" test "$migrated" = "profiles,basal_lock,remote_carb_edit"
+rm -rf "$MIG"
+
 echo
 if [ $fails -eq 0 ]; then echo "all checks passed"; else echo "$fails check(s) failed"; fi
 exit $fails

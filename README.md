@@ -19,7 +19,7 @@ Cloud.
 4. Read the job summary. It lists what is available for the branch, what was applied, what was not and why, and the warnings and notes for the applied customizations.
 5. Build from that branch:
    - GitHub Actions: `build_loop_auto.yml` runs `git apply ./patches/* --allow-empty` in its "Customize Loop" step.
-   - Xcode Cloud: `ci_scripts/ci_post_clone.sh` is on the branch and applies the same patches.
+   - Xcode Cloud: `ci_scripts/ci_post_clone.sh` on the branch applies `patches/*.patch` before the build. The builder does not change it.
 
 A failed selection pushes nothing.
 
@@ -30,7 +30,6 @@ The form is generated from `catalog.json` by `scripts/make_workflow.py`. Run it 
 Each successful run adds one commit on top of the branch head, as a fast-forward push. It changes only:
 
 - `patches/lnl-NN-<name>.patch`: copies of the upstream patch files, numbered in the order they are applied. The builder owns every `lnl-*` file and removes them on each run.
-- `ci_scripts/ci_post_clone.sh`: applies `patches/*` for Xcode Cloud.
 - `lnl-customizations.json`: the selection, the chosen variant per customization, and the commits of the builder and the patch repository used.
 
 Other files in `patches/` are yours and are never changed. The trial applies them first. The final check applies everything in `patches/` in name order, as a build does, so a selection is only committed if that order works.
@@ -53,7 +52,6 @@ Other files in `patches/` are yours and are never changed. The trial applies the
 - `xdrip_cgm` is not supported. It needs a submodule cloned after the patch is applied, which the patch folder does not do. Builds that need it must use the GitHub workflow, not this one.
 - Some customizations conflict with each other, for example `low_carb_limit` and `high_carb_limit`. The summary names the pair.
 - Patch files are copied verbatim from upstream. The builder checks that they apply in order, not what they change.
-- Not verified yet: whether Xcode Cloud runs `ci_post_clone.sh` after submodules are checked out. The script needs them for patches that touch `LoopKit` or `Loop`.
 - Not verified yet: a run of the workflow on GitHub. The commit step was tested against a local bare remote.
 
 ## Development

@@ -184,7 +184,7 @@ jobs:
       - name: Compose selection from the form
         env:
           INPUTS_JSON: ${{ toJSON(inputs) }}
-        run: python3 builder/scripts/selection.py builder/catalog.json
+        run: python3 builder/scripts/selection.py builder/catalog.json target
 
       - name: Resolve selection
         env:
@@ -213,7 +213,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          PATHS="patches ci_scripts lnl-customizations.json"
+          PATHS="patches lnl-customizations.json"
           for f in .github/workflows/build_loop.yml .github/workflows/build_loop_auto.yml; do
             if [ -f "$f" ]; then
               python3 ../builder/scripts/strip_lnl.py "$f"
