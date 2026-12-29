@@ -74,17 +74,17 @@ before=$(installed_names)
 resolve --select "$(selection_names)" >/dev/null; check "update exits 0" 0 $?
 pass_or_fail "update keeps the installed set" test "$before" = "$(installed_names)"
 
-# 4. a selection that cannot be applied fails and leaves the state as it was
+# 4. meal_week applies on main
+reset_ws
+resolve --select "meal_week" >/dev/null; check "meal_week exits 0" 0 $?
+
+# 5. a conflicting pair fails, names the conflict and leaves the state as it was
 reset_ws
 resolve --select "no_auth" >/dev/null; check "baseline set exits 0" 0 $?
-resolve --select "meal_week" >/dev/null 2>&1; check "unavailable selection exits 1" 1 $?
-pass_or_fail "state kept after failure" test "$(installed_names)" = "no_auth"
-
-# 5. a conflicting pair fails and names the conflict
-reset_ws
 out=$(resolve --select "low_carb_limit,high_carb_limit" 2>&1); rc=$?
 check "conflicting pair exits 1" 1 $rc
 if echo "$out" | grep -q "high_carb_limit"; then echo "PASS conflict is named"; else echo "FAIL conflict not named"; fails=$((fails+1)); fi
+pass_or_fail "state kept after failure" test "$(installed_names)" = "no_auth"
 
 # 6. an unknown name is refused
 reset_ws

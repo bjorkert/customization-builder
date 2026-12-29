@@ -57,22 +57,22 @@ on:
         type: boolean
         required: false
         default: false
-        description: "Override Insulin Needs Picker (50% to 200%, steps of 5%)"
+        description: "(Not needed with dev) Override Insulin Needs Picker (50% to 200%, steps of 5%)"
       now_line:
         type: boolean
         required: false
         default: false
-        description: "Add now line to charts"
+        description: "(Included in dev) Add now line to charts"
       lnl_icon:
         type: boolean
         required: false
         default: false
-        description: "Modify Logo to include LnL icon"
+        description: "(Not compatible with dev) Modify Logo to include LnL icon"
       watch_title:
         type: boolean
         required: false
         default: false
-        description: "Remove Loop Title on Watch App"
+        description: "(Included in dev) Remove Loop Title on Watch App"
       2hlollipop:
         type: boolean
         required: false
@@ -82,17 +82,17 @@ on:
         type: boolean
         required: false
         default: false
-        description: "Display 2 Days of Meal History"
+        description: "(Included in dev) Display 2 Days of Meal History"
       meal_week:
         type: boolean
         required: false
         default: false
-        description: "Display a Week of Meal History (Slow after Restart)"
+        description: "(Not compatible with dev) Display a Week of Meal History (Slow after Restart)"
       cgm_sensor_notes:
         type: boolean
         required: false
         default: false
-        description: "Report CGM Sensor Status to Nightscout"
+        description: "(Included in dev) Report CGM Sensor Status to Nightscout"
       profiles:
         type: boolean
         required: false
@@ -112,7 +112,7 @@ on:
         type: boolean
         required: false
         default: false
-        description: "Increase Remote Window to 12 minutes"
+        description: "Remote Window with Duplicate Guard"
       remote_carb_edit:
         type: boolean
         required: false

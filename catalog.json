@@ -71,7 +71,7 @@
     },
     {
       "name": "override_sens",
-      "title": "Override Insulin Needs Picker (50% to 200%, steps of 5%)",
+      "title": "(Not needed with dev) Override Insulin Needs Picker (50% to 200%, steps of 5%)",
       "notes": [],
       "variants": [
         {
@@ -81,7 +81,7 @@
     },
     {
       "name": "now_line",
-      "title": "Add now line to charts",
+      "title": "(Included in dev) Add now line to charts",
       "notes": [],
       "variants": [
         {
@@ -91,7 +91,7 @@
     },
     {
       "name": "lnl_icon",
-      "title": "Modify Logo to include LnL icon",
+      "title": "(Not compatible with dev) Modify Logo to include LnL icon",
       "notes": [],
       "variants": [
         {
@@ -101,7 +101,7 @@
     },
     {
       "name": "watch_title",
-      "title": "Remove Loop Title on Watch App",
+      "title": "(Included in dev) Remove Loop Title on Watch App",
       "notes": [],
       "variants": [
         {
@@ -127,7 +127,7 @@
     },
     {
       "name": "meal_days",
-      "title": "Display 2 Days of Meal History",
+      "title": "(Included in dev) Display 2 Days of Meal History",
       "notes": [],
       "variants": [
         {
@@ -137,7 +137,7 @@
     },
     {
       "name": "meal_week",
-      "title": "Display a Week of Meal History (Slow after Restart)",
+      "title": "(Not compatible with dev) Display a Week of Meal History (Slow after Restart)",
       "notes": [],
       "variants": [
         {
@@ -147,16 +147,13 @@
           ]
         },
         {
-          "file": "meal_week/dev_meal_week.patch",
-          "branches": [
-            "dev"
-          ]
+          "file": "meal_week/dev_meal_week.patch"
         }
       ]
     },
     {
       "name": "cgm_sensor_notes",
-      "title": "Report CGM Sensor Status to Nightscout",
+      "title": "(Included in dev) Report CGM Sensor Status to Nightscout",
       "notes": [
         "Upload Dexcom G6/G7 sensor states without reliable glucose",
         "(warmup, failure, expiry, noise, ...) to Nightscout as Note treatments",
@@ -313,11 +310,11 @@
     },
     {
       "name": "remote_window",
-      "title": "Increase Remote Window to 12 minutes",
+      "title": "Remote Window with Duplicate Guard",
       "notes": [
-        "Increase the time-out for Loop remote command One Time Password to 12 minutes",
-        "This increased window applies to remote commands from LoopCaregiver,",
-        "LoopFollow or from Nightscout Careportal",
+        "Accept remote boluses and carbs for up to 12 minutes, and refuse a command when",
+        "insulin or carbs were added that the sender had not seen",
+        "The 12 minutes need a LoopFollow version that supports this; others keep 5 minutes",
         "https://www.loopandlearn.org/loop-features-in-development#remote-window"
       ],
       "variants": [
