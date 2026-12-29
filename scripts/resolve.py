@@ -129,9 +129,14 @@ def resolve(catalog, selection, branch, ws, patch_src, base):
 
 
 def verify_consumer(ws):
-    """Apply every file in patches/ the way a build does, on a clean tree."""
+    """Apply every file in patches/ the way a build does, on a clean tree.
+
+    The list is taken before the reset, since a reset restores the lnl-* files
+    the branch tracks and those must not take part in the check.
+    """
+    files = patch_files(ws)
     reset_tree(ws)
-    for path in patch_files(ws):
+    for path in files:
         if not apply_patch(ws, path):
             reset_tree(ws)
             return False, os.path.relpath(path, ws)
@@ -199,6 +204,30 @@ def write_summary(path, catalog, branch, lines_or_none, installed_names, failed,
     out.append("")
     with open(path, "a", encoding="utf-8") as fh:
         fh.write("\n".join(out) + "\n")
+
+
+def write_owned(ws, chosen):
+    """Replace the builder's files in the checkout with the chosen patches. Returns their paths."""
+    pdir = os.path.join(ws, "patches")
+    os.makedirs(pdir, exist_ok=True)
+    for path in glob.glob(os.path.join(pdir, OWNED_PREFIX + "*")):
+        os.remove(path)
+    owned = []
+    for index, (name, _, src) in enumerate(chosen, start=1):
+        rel = f"patches/{OWNED_PREFIX}{index:02d}-{name}.patch"
+        shutil.copyfile(src, os.path.join(ws, rel))
+        owned.append(rel)
+    script_path = os.path.join(ws, XCODE_CLOUD_SCRIPT)
+    if not chosen:
+        if os.path.isfile(script_path):
+            os.remove(script_path)
+        return owned
+    os.makedirs(os.path.dirname(script_path), exist_ok=True)
+    with open(script_path, "w", encoding="utf-8") as fh:
+        fh.write(XCODE_CLOUD_TEXT)
+    os.chmod(script_path, os.stat(script_path).st_mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)
+    owned.append(XCODE_CLOUD_SCRIPT)
+    return owned
 
 
 def main(argv):
@@ -274,32 +303,19 @@ def main(argv):
             write_summary(summary, catalog, args.branch, None, requested, failed, "set", note)
         return 1
 
-    # Remove the files an earlier run wrote (owned by name), then write the new ones.
-    pdir = os.path.join(ws, "patches")
-    os.makedirs(pdir, exist_ok=True)
-    for path in glob.glob(os.path.join(pdir, OWNED_PREFIX + "*")):
-        os.remove(path)
-    installed, owned = [], []
-    for index, (name, variant, src) in enumerate(chosen, start=1):
-        rel = f"patches/{OWNED_PREFIX}{index:02d}-{name}.patch"
-        shutil.copyfile(src, os.path.join(ws, rel))
-        owned.append(rel)
-        installed.append({"name": name, "file": variant["file"], "provides": sorted(variant_provides(
-            next(e for e in catalog["customizations"] if e["name"] == name), variant))})
+    installed = [{"name": name, "file": variant["file"], "provides": sorted(variant_provides(
+        next(e for e in catalog["customizations"] if e["name"] == name), variant))}
+        for name, variant, _ in chosen]
+    owned = write_owned(ws, chosen)
 
     ok, bad = verify_consumer(ws)
     if not ok:
-        for path in glob.glob(os.path.join(pdir, OWNED_PREFIX + "*")):
-            os.remove(path)
+        write_owned(ws, [])
         print(f"::error::Build check failed at {bad}")
         return 1
 
-    script_path = os.path.join(ws, XCODE_CLOUD_SCRIPT)
-    os.makedirs(os.path.dirname(script_path), exist_ok=True)
-    with open(script_path, "w", encoding="utf-8") as fh:
-        fh.write(XCODE_CLOUD_TEXT)
-    os.chmod(script_path, os.stat(script_path).st_mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)
-    owned.append(XCODE_CLOUD_SCRIPT)
+    # The check resets the tree, which restores tracked lnl-* files; write them again.
+    owned = write_owned(ws, chosen)
 
     new_state = {
         "branch": args.branch,
