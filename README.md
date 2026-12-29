@@ -11,18 +11,19 @@ Cloud.
 2. Add a secret `GH_PAT` to your fork (or to an organization you have access to):
    a token with contents write access to your LoopWorkspace fork.
 3. Enable Actions in your fork and run **Customize LoopWorkspace** from the Actions tab.
-   - `target_repo`: your LoopWorkspace fork, for example `you/LoopWorkspace`
-   - `target_branch`: an existing branch of that fork to modify. Empty means the fork's default branch.
-   - `selection`:
-     - empty: show status only, nothing is written
-     - `keep`: update the customizations already on the branch, for example after the fork or the patch catalog changed
-     - comma-separated names, for example `profiles,basal_lock,remote_window`: replace the installed set
+   - `target_repo`: empty means `<your builder fork owner>/LoopWorkspace`. Otherwise give another fork as `owner/name`.
+   - `target_branch`: an existing branch to modify. Defaults to `main`. Empty means the fork's default branch.
+   - One box per customization. Tick the ones you want and the installed set is replaced with them. Names that are not in the list go in `extra`, comma-separated.
+   - `keep`: tick to update the customizations already on the branch, for example after the fork or the patch catalog changed. Do not combine it with other boxes.
+   - All boxes empty: status only, nothing is written.
 4. Read the job summary. It lists what is available for the branch, what was applied, what was not and why, and the warnings and notes for the applied customizations.
 5. Build from that branch:
    - GitHub Actions: `build_loop_auto.yml` runs `git apply ./patches/* --allow-empty` in its "Customize Loop" step.
    - Xcode Cloud: `ci_scripts/ci_post_clone.sh` is on the branch and applies the same patches.
 
 A failed selection pushes nothing.
+
+The form is generated from `catalog.json` by `scripts/make_workflow.py`. Run it after changing the catalog; `--check` fails if the workflow is out of date.
 
 ## What the workflow changes on the branch
 
