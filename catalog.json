@@ -313,9 +313,9 @@
     },
     {
       "name": "remote_window",
-      "title": "Increase Remote Window to 10 minutes",
+      "title": "Increase Remote Window to 12 minutes",
       "notes": [
-        "Increase the time-out for Loop remote command One Time Password to 10 minutes",
+        "Increase the time-out for Loop remote command One Time Password to 12 minutes",
         "This increased window applies to remote commands from LoopCaregiver,",
         "LoopFollow or from Nightscout Careportal",
         "https://www.loopandlearn.org/loop-features-in-development#remote-window"

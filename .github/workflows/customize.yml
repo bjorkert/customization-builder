@@ -111,7 +111,7 @@ on:
         type: boolean
         required: false
         default: false
-        description: "Increase Remote Window to 10 minutes"
+        description: "Increase Remote Window to 12 minutes"
       remote_carb_edit:
         type: boolean
         required: false
